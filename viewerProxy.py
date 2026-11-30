@@ -44,7 +44,8 @@ class Proxy(http.server.SimpleHTTPRequestHandler):
             if target is None:
                 self.send_error(404)
                 return
-            proxiedurl = retrievalURL + target + '?' + parts.query
+            query = parse.urlencode(parse.parse_qsl(parts.query, keep_blank_values=True))
+            proxiedurl = retrievalURL + target + '?' + query
             print(proxiedurl)
             try:
                 upstream = request.urlopen(proxiedurl)
