@@ -21,7 +21,7 @@ The viewer URL then becomes http://your_web_server/archiveviewer/retrieval/ui/vi
 
 import socketserver
 import http.server
-from urllib import request, parse
+from urllib import request, parse, error
 import argparse
 
 # set default values for the port and URL
@@ -44,9 +44,22 @@ class Proxy(http.server.SimpleHTTPRequestHandler):
             if target is None:
                 self.send_error(404)
                 return
-            proxiedurl = retrievalURL + target + '?' + parts.query
+            query = parse.urlencode(parse.parse_qsl(parts.query, keep_blank_values=True))
+            proxiedurl = retrievalURL + target + '?' + query
             print(proxiedurl)
-            self.copyfile(request.urlopen(proxiedurl), self.wfile)
+            try:
+                upstream = request.urlopen(proxiedurl)
+            except error.HTTPError as e:
+                upstream = e
+            except error.URLError:
+                self.send_error(502)
+                return
+            with upstream:
+                # send status line and headers
+                self.send_response(upstream.status)
+                self.send_header('Content-Type', upstream.headers.get('Content-Type', 'application/json'))
+                self.end_headers()
+                self.copyfile(upstream, self.wfile)
 
 
 if __name__ == "__main__":
