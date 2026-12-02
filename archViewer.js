@@ -401,6 +401,96 @@ function plotAreaWidth() {
     });
 
     window.addEventListener("resize", resizePlot);
+
+    var MIN_SIDEBAR_WIDTH = 180;
+    var MIN_PLOT_WIDTH = 300;
+    var MIN_LIST_HEIGHT = 40;
+    var KEY_STEP = 20;
+    var resizer = document.getElementById("pvSidebarResizer");
+    var divider = document.getElementById("pvListsDivider");
+    var searchList = document.getElementById("pvSidebarList");
+    var selectedList = document.getElementById("pvSelectedList");
+
+    function setSidebarWidth(width) {
+      var maxWidth = window.innerWidth - MIN_PLOT_WIDTH;
+      width = Math.max(MIN_SIDEBAR_WIDTH, Math.min(width, maxWidth));
+      sidebar.style.setProperty("--sidebar-width", width + "px");
+    }
+
+    function setSelectedListHeight(height) {
+      var total = searchList.offsetHeight + selectedList.offsetHeight;
+      height = Math.max(
+        MIN_LIST_HEIGHT,
+        Math.min(height, total - MIN_LIST_HEIGHT),
+      );
+      selectedList.style.flex = "0 0 " + height + "px";
+      selectedList.style.maxHeight = "none";
+    }
+
+    function makeDraggable(handle, onStart, onMove, onEnd) {
+      handle.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        var startX = ev.clientX;
+        var startY = ev.clientY;
+        handle.setPointerCapture(ev.pointerId);
+        sidebar.classList.add("resizing");
+        onStart();
+
+        function move(e) {
+          onMove(e.clientX - startX, e.clientY - startY);
+        }
+        function end() {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", end);
+          handle.removeEventListener("pointercancel", end);
+          sidebar.classList.remove("resizing");
+          onEnd();
+        }
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", end);
+        handle.addEventListener("pointercancel", end);
+      });
+    }
+
+    var startWidth = 0;
+    makeDraggable(
+      resizer,
+      function () {
+        startWidth = sidebar.offsetWidth;
+      },
+      function (dx) {
+        setSidebarWidth(startWidth + dx);
+      },
+      resizePlot,
+    );
+    resizer.addEventListener("keydown", function (ev) {
+      var step = { ArrowLeft: -KEY_STEP, ArrowRight: KEY_STEP }[ev.key];
+      if (step) {
+        ev.preventDefault();
+        setSidebarWidth(sidebar.offsetWidth + step);
+        setTimeout(resizePlot, TRANSITION_MS);
+      }
+    });
+
+    var startHeight = 0;
+    makeDraggable(
+      divider,
+      function () {
+        startHeight = selectedList.offsetHeight;
+      },
+      function (dx, dy) {
+        setSelectedListHeight(startHeight - dy);
+      },
+      function () {},
+    );
+    divider.addEventListener("keydown", function (ev) {
+      var step = { ArrowUp: KEY_STEP, ArrowDown: -KEY_STEP }[ev.key];
+      if (step) {
+        ev.preventDefault();
+        setSelectedListHeight(selectedList.offsetHeight + step);
+      }
+    });
   });
 
   // implement top bar pin/unpin logic
