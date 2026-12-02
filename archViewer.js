@@ -122,6 +122,12 @@ function plotAreaHeight() {
   return window.innerHeight - (bar ? bar.offsetHeight : 0);
 }
 
+// calculate width available for the plot
+function plotAreaWidth() {
+  var panel = document.getElementById("mainPanel");
+  return panel ? panel.clientWidth : window.innerWidth;
+}
+
 // implement PV sidebar
 (function () {
   var searchTimer = null;
@@ -356,22 +362,15 @@ function plotAreaHeight() {
 
   // implement side bar pin/unpin logic
   document.addEventListener("DOMContentLoaded", function () {
-    var SIDEBAR_WIDTH = 240;
-    var COLLAPSED_WIDTH = 32;
     var TRANSITION_MS = 260;
 
     var sidebar = document.getElementById("pvSidebar");
     var toggle = document.getElementById("pvSidebarToggle");
 
     function resizePlot() {
-      var isExpanded =
-        !sidebar.classList.contains("unpinned") ||
-        sidebar.classList.contains("hovered");
-      var sidebarW = isExpanded ? SIDEBAR_WIDTH : COLLAPSED_WIDTH;
-      var newWidth = window.innerWidth - sidebarW;
       if (myDiv && myDiv.layout) {
         Plotly.relayout(myDiv, {
-          width: newWidth,
+          width: plotAreaWidth(),
           height: plotAreaHeight() * 0.95,
         });
       }
@@ -1058,7 +1057,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
         // This means we are creating the plotly object for the first time...
         var layout = {
           title: "",
-          width: window.innerWidth,
+          width: plotAreaWidth(),
           height: plotAreaHeight(),
           showlegend: true,
           legend: { x: 0, y: 1 },
