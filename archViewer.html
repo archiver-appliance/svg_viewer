@@ -30,6 +30,7 @@
               class="sidebar-search"
               type="text"
               placeholder="Search…"
+              title="Type a PV name to search for (* matches any name)"
               aria-label="Search PVs"
               autocomplete="off"
               spellcheck="false"
@@ -342,6 +343,14 @@
             </script>
           </div>
           <div id="archViewer"></div>
+          <button type="button" id="plotPlaceholder" class="plot-placeholder">
+            <span
+              class="plot-placeholder-icon"
+              data-icon="zoom"
+              aria-hidden="true"
+            ></span>
+            <span class="plot-placeholder-title">Search for a PV</span>
+          </button>
         </div>
       </div>
     </div>

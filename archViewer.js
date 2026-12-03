@@ -204,6 +204,7 @@ function plotAreaWidth() {
   function updateVisibility() {
     var hasPVs = viewerVars.pvs.length > 0;
     myDiv.style.display = hasPVs ? "" : "none";
+    document.getElementById("plotPlaceholder").hidden = hasPVs;
     document
       .querySelectorAll(
         "#dateRangeBar button:not(#dateRangeBarToggle), #dateRangeBar input:not(#timeInput), #dateRangeBar select:not(#unitInput)",
@@ -401,6 +402,23 @@ function plotAreaWidth() {
     });
 
     window.addEventListener("resize", resizePlot);
+
+    document
+      .getElementById("plotPlaceholder")
+      .addEventListener("click", function () {
+        var search = document.getElementById("pvSidebarSearch");
+        if (
+          sidebar.classList.contains("unpinned") &&
+          !sidebar.classList.contains("hovered")
+        ) {
+          sidebar.classList.add("hovered"); // expand it so the search box is shown
+          setTimeout(function () {
+            search.focus();
+          }, TRANSITION_MS);
+        } else {
+          search.focus();
+        }
+      });
 
     var MIN_SIDEBAR_WIDTH = 180;
     var MIN_PLOT_WIDTH = 300;

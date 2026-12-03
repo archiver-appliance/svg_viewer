@@ -428,6 +428,48 @@ dialog .modal-dialog {
   overflow: hidden;
 }
 
+/* ── Placeholder while no PV is plotted ─────────────────────────────────── */
+.plot-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 24px;
+  border: none;
+  background: #ffffff;
+  color: #454d57;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.plot-placeholder[hidden] {
+  display: none;
+}
+
+.plot-placeholder-icon {
+  color: #31667d;
+}
+
+.plot-placeholder-icon svg {
+  width: 53px;
+  height: 53px;
+}
+
+.plot-placeholder-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #31667d;
+}
+
+.plot-placeholder:hover .plot-placeholder-title,
+.plot-placeholder:focus-visible .plot-placeholder-title {
+  color: #017daa;
+  text-decoration: underline;
+}
+
 /* ── Date range bar ──────────────────────────────────────────── */
 #dateRangeBar {
   display: flex;
