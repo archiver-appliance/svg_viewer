@@ -53,8 +53,9 @@ dialog .modal-dialog {
 
 /* ── PV Sidebar ──────────────────────────────────────────── */
 #pvSidebar {
-  width: 250px;
-  min-width: 250px;
+  width: var(--sidebar-width, 250px);
+  min-width: var(--sidebar-width, 250px);
+  position: relative;
   align-self: stretch;
   background: #f5f6f8;
   border-right: 1px solid #e1e4ea;
@@ -74,8 +75,35 @@ dialog .modal-dialog {
 }
 
 #pvSidebar.unpinned.hovered {
-  width: 240px;
-  min-width: 240px;
+  width: var(--sidebar-width, 240px);
+  min-width: var(--sidebar-width, 240px);
+}
+
+#pvSidebar.resizing {
+  transition: none;
+  user-select: none;
+}
+
+#pvSidebarResizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  cursor: col-resize;
+  z-index: 1;
+  touch-action: none;
+}
+
+#pvSidebarResizer:hover,
+#pvSidebarResizer:focus-visible,
+#pvSidebar.resizing #pvSidebarResizer {
+  background: #017daa;
+  outline: none;
+}
+
+#pvSidebar.unpinned:not(.hovered) #pvSidebarResizer {
+  display: none;
 }
 
 /* Toggle button */
@@ -217,14 +245,14 @@ dialog .modal-dialog {
 }
 
 #pvSidebar .sidebar-list::-webkit-scrollbar {
-  width: 4px;
+  width: 16px;
 }
 #pvSidebar .sidebar-list::-webkit-scrollbar-track {
   background: transparent;
 }
 #pvSidebar .sidebar-list::-webkit-scrollbar-thumb {
   background: #e1e4ea;
-  border-radius: 2px;
+  border-radius: 8px;
 }
 
 #pvSidebar .pv-item {
@@ -259,11 +287,18 @@ dialog .modal-dialog {
   background: #0094ca45;
 }
 
-/* Divider between search results and selected PVs */
 #pvSidebar .sidebar-divider {
-  height: 1px;
-  background: #e1e4ea;
+  height: 3px;
+  background: linear-gradient(#e1e4ea, #e1e4ea) center / 100% 1px no-repeat;
   flex-shrink: 0;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+#pvSidebar .sidebar-divider:hover,
+#pvSidebar .sidebar-divider:focus-visible {
+  background: #017daa;
+  outline: none;
 }
 
 #pvSidebar .sidebar-section-header {
@@ -353,7 +388,7 @@ dialog .modal-dialog {
     border-color 0.15s;
 }
 
-.sidebar-selected-actions .sidebar-action-btn:hover {
+.sidebar-selected-actions .sidebar-action-btn:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;
@@ -369,7 +404,7 @@ dialog .modal-dialog {
   border-color: #e1e4ea;
 }
 
-.sidebar-selected-actions .sidebar-action-btn-danger:hover {
+.sidebar-selected-actions .sidebar-action-btn-danger:hover:not(:disabled) {
   background: #2a1200;
   color: #4fc8f2;
   border-color: #017daa;
@@ -510,7 +545,7 @@ dialog .modal-dialog {
   transition: background 0.15s;
 }
 
-.date-range-icon:hover {
+.date-range-icon:hover:not(:disabled) {
   background: #0094ca20;
 }
 
@@ -591,7 +626,7 @@ dialog .modal-dialog {
   height: 13px;
 }
 
-.action-btn:hover {
+.action-btn:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;
@@ -622,8 +657,8 @@ dialog .modal-dialog {
   flex-shrink: 0;
 }
 
-#rangeButtons .range-btn:hover,
-#liveControls .range-btn:hover {
+#rangeButtons .range-btn:hover:not(:disabled),
+#liveControls .range-btn:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;
@@ -655,7 +690,7 @@ dialog .modal-dialog {
   outline: none;
 }
 
-#rangeButtons .range-btn-select:hover {
+#rangeButtons .range-btn-select:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;

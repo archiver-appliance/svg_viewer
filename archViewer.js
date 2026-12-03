@@ -10,6 +10,8 @@ viewerVars.end = now;
 viewerVars.start = new Date(now.getTime() - 60 * 60 * 1000);
 // This contains the list of PV's being displayed.
 viewerVars.pvs = [];
+// This contains the list of PV's whose data is being fetched before they are plotted
+viewerVars.pendingPVs = [];
 // This contains information specific to each pv; there should one dict entry per pv in the above list.
 viewerVars.pvData = {};
 // Mapping between EGU and axis. For now, we only support 2 axes; the default on the left and the second one on the right.
@@ -118,6 +120,12 @@ viewerVars.selectorOptions.visible = false;
 function plotAreaHeight() {
   var bar = document.getElementById("dateRangeBar");
   return window.innerHeight - (bar ? bar.offsetHeight : 0);
+}
+
+// calculate width available for the plot
+function plotAreaWidth() {
+  var panel = document.getElementById("mainPanel");
+  return panel ? panel.clientWidth : window.innerWidth;
 }
 
 // implement PV sidebar
@@ -279,9 +287,8 @@ function plotAreaHeight() {
     } else {
       // Add it
       addTraceForNewPVs([pvName]);
-      setStatus("Added " + pvName);
+      setStatus("Adding " + pvName);
       setTimeout(function () {
-        refreshActiveStates();
         setStatus("");
       }, 600);
     }
@@ -345,17 +352,8 @@ function plotAreaHeight() {
       }, DEBOUNCE_MS);
     });
 
-  // Keep active states in sync whenever traces change
-  var _origAdd = window.addTraceForNewPVs;
-  window.addTraceForNewPVs = function (pvNames) {
-    _origAdd(pvNames);
-    setTimeout(function () {
-      refreshActiveStates();
-      renderSelectedList();
-    }, 800);
-  };
-
   viewerVars.renderSelectedList = renderSelectedList;
+  viewerVars.refreshActiveStates = refreshActiveStates;
   viewerVars.updateVisibility = updateVisibility;
 
   // Initial hint
@@ -364,22 +362,15 @@ function plotAreaHeight() {
 
   // implement side bar pin/unpin logic
   document.addEventListener("DOMContentLoaded", function () {
-    var SIDEBAR_WIDTH = 240;
-    var COLLAPSED_WIDTH = 32;
     var TRANSITION_MS = 260;
 
     var sidebar = document.getElementById("pvSidebar");
     var toggle = document.getElementById("pvSidebarToggle");
 
     function resizePlot() {
-      var isExpanded =
-        !sidebar.classList.contains("unpinned") ||
-        sidebar.classList.contains("hovered");
-      var sidebarW = isExpanded ? SIDEBAR_WIDTH : COLLAPSED_WIDTH;
-      var newWidth = window.innerWidth - sidebarW;
       if (myDiv && myDiv.layout) {
         Plotly.relayout(myDiv, {
-          width: newWidth,
+          width: plotAreaWidth(),
           height: plotAreaHeight() * 0.95,
         });
       }
@@ -410,6 +401,96 @@ function plotAreaHeight() {
     });
 
     window.addEventListener("resize", resizePlot);
+
+    var MIN_SIDEBAR_WIDTH = 180;
+    var MIN_PLOT_WIDTH = 300;
+    var MIN_LIST_HEIGHT = 40;
+    var KEY_STEP = 20;
+    var resizer = document.getElementById("pvSidebarResizer");
+    var divider = document.getElementById("pvListsDivider");
+    var searchList = document.getElementById("pvSidebarList");
+    var selectedList = document.getElementById("pvSelectedList");
+
+    function setSidebarWidth(width) {
+      var maxWidth = window.innerWidth - MIN_PLOT_WIDTH;
+      width = Math.max(MIN_SIDEBAR_WIDTH, Math.min(width, maxWidth));
+      sidebar.style.setProperty("--sidebar-width", width + "px");
+    }
+
+    function setSelectedListHeight(height) {
+      var total = searchList.offsetHeight + selectedList.offsetHeight;
+      height = Math.max(
+        MIN_LIST_HEIGHT,
+        Math.min(height, total - MIN_LIST_HEIGHT),
+      );
+      selectedList.style.flex = "0 0 " + height + "px";
+      selectedList.style.maxHeight = "none";
+    }
+
+    function makeDraggable(handle, onStart, onMove, onEnd) {
+      handle.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        var startX = ev.clientX;
+        var startY = ev.clientY;
+        handle.setPointerCapture(ev.pointerId);
+        sidebar.classList.add("resizing");
+        onStart();
+
+        function move(e) {
+          onMove(e.clientX - startX, e.clientY - startY);
+        }
+        function end() {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", end);
+          handle.removeEventListener("pointercancel", end);
+          sidebar.classList.remove("resizing");
+          onEnd();
+        }
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", end);
+        handle.addEventListener("pointercancel", end);
+      });
+    }
+
+    var startWidth = 0;
+    makeDraggable(
+      resizer,
+      function () {
+        startWidth = sidebar.offsetWidth;
+      },
+      function (dx) {
+        setSidebarWidth(startWidth + dx);
+      },
+      resizePlot,
+    );
+    resizer.addEventListener("keydown", function (ev) {
+      var step = { ArrowLeft: -KEY_STEP, ArrowRight: KEY_STEP }[ev.key];
+      if (step) {
+        ev.preventDefault();
+        setSidebarWidth(sidebar.offsetWidth + step);
+        setTimeout(resizePlot, TRANSITION_MS);
+      }
+    });
+
+    var startHeight = 0;
+    makeDraggable(
+      divider,
+      function () {
+        startHeight = selectedList.offsetHeight;
+      },
+      function (dx, dy) {
+        setSelectedListHeight(startHeight - dy);
+      },
+      function () {},
+    );
+    divider.addEventListener("keydown", function (ev) {
+      var step = { ArrowUp: KEY_STEP, ArrowDown: -KEY_STEP }[ev.key];
+      if (step) {
+        ev.preventDefault();
+        setSelectedListHeight(selectedList.offsetHeight + step);
+      }
+    });
   });
 
   // implement top bar pin/unpin logic
@@ -532,6 +613,7 @@ function parseRelativeDate(relDate) {
 
 // parse parameters into the viweerVars object
 function parseURLParameters() {
+  var pvsFromURL = [];
   var queryString = window.location.search;
   if (
     typeof queryString !== "undefined" &&
@@ -545,8 +627,7 @@ function parseURLParameters() {
         val = decodeURIComponent(parts[1]);
       switch (name) {
         case "pv":
-          viewerVars.pvs.push(val);
-          viewerVars.pvData[val] = {};
+          pvsFromURL.push(val);
           break;
         case "from":
           viewerVars.start = viewerVars.relativeDateRegex.test(val)
@@ -578,6 +659,7 @@ function parseURLParameters() {
   determineBinSize();
   viewerVars.queryStart = viewerVars.start;
   viewerVars.queryEnd = viewerVars.end;
+  return pvsFromURL;
 }
 
 // Figure out the trace index for each PV that has a trace and return a array of traces in that order.
@@ -782,12 +864,12 @@ function processChangesOnXAxis(eventdata) {
 // Get the data from the server and add to the plot. This could be considered the main function in some sense.
 // At a high level, we get the data, map the EGU to one of the yaxes and then based on the type of xaxischange call various plotly operations.
 function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
-  if (viewerVars.pvs.length === 0) {
+  let addingPVs =
+    xAxisChangeType == "NewPlot" || xAxisChangeType == "AddNewTrace";
+  let pvsToFetchData = addingPVs ? newTracePVNames : viewerVars.pvs;
+  if (!pvsToFetchData || pvsToFetchData.length === 0) {
     return;
   }
-
-  let pvsToFetchData =
-    xAxisChangeType == "AddNewTrace" ? newTracePVNames : viewerVars.pvs;
   var datas = new Array(pvsToFetchData.length);
   var fetchPromises = pvsToFetchData.map(function (unsafePVName, i) {
     let pvName = encodeURIComponent(unsafePVName);
@@ -855,6 +937,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
       });
   });
 
+  let plottedPVs = [];
   Promise.all(fetchPromises)
     .then(function (results) {
       for (let i = 0, l = results.length; i < l; i++) {
@@ -862,7 +945,10 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
           new Noty({
             type: "error",
             timeout: 5000,
-            text: "Failure getting data for PV " + pvsToFetchData[i],
+            text:
+              "Failure getting data for PV " +
+              pvsToFetchData[i] +
+              ". Not displaying this PV.",
           }).show();
           continue;
         }
@@ -870,6 +956,16 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
         if (_.isNil(data) || !_.includes(_.keys(data), "meta")) {
           console.log("Empty dataset for PV at" + i);
           console.log(data);
+          if (addingPVs) {
+            new Noty({
+              type: "error",
+              timeout: 5000,
+              text:
+                "No data for PV " +
+                pvsToFetchData[i] +
+                ". Not displaying this PV.",
+            }).show();
+          }
           continue;
         }
         // arguments[i] is the result of the .getJSON; the data is in [0]. The server sends this as an array hence the additional [0]
@@ -918,19 +1014,16 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
         var isWaveform = data["meta"]["waveform"];
         if (isWaveform) {
           // Escape hatch for waveforms...
-          if (viewerVars.pvs.length > 1) {
+          let otherPVs = _.without(
+            _.union(viewerVars.pvs, pvsToFetchData),
+            pvName,
+          );
+          if (otherPVs.length > 0) {
             alert("For now, you can only plot one waveform at a time");
-
-            // remove selected PV from renderSelectedList given that it is not possible to display it
-            var idx = viewerVars.pvs.indexOf(pvName);
-            if (idx >= 0) {
-              viewerVars.pvs.splice(idx, 1);
-            }
-            delete viewerVars.pvData[pvName];
-            if (viewerVars.renderSelectedList) {
-              viewerVars.renderSelectedList();
-            }
-            return;
+            continue;
+          }
+          if (addingPVs) {
+            addPlottedPVs([pvName]);
           }
           return process3DPlot(pvName, data);
         }
@@ -1039,13 +1132,22 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
 
             break;
         } // Close the switch
+
+        plottedPVs.push(pvName);
+      }
+
+      if (addingPVs) {
+        addPlottedPVs(plottedPVs);
+        if (plottedPVs.length === 0) {
+          return; // nothing new to plot
+        }
       }
 
       if (viewerVars.pvs.length == 1 || !("layout" in myDiv)) {
         // This means we are creating the plotly object for the first time...
         var layout = {
           title: "",
-          width: window.innerWidth,
+          width: plotAreaWidth(),
           height: plotAreaHeight(),
           showlegend: true,
           legend: { x: 0, y: 1 },
@@ -1127,9 +1229,8 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
             break;
           case "AddNewTrace":
             var traces = computeTraceIndices();
-            for (var j = 0; j < newTracePVNames.length; j++) {
-              pvName = newTracePVNames[j];
-              if (!("trace" in viewerVars.pvData[pvName])) continue;
+            for (var j = 0; j < plottedPVs.length; j++) {
+              pvName = plottedPVs[j];
               console.log(
                 "Checking to see if we need to add axis for " +
                   pvName +
@@ -1172,7 +1273,28 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
     })
     .catch(function () {
       console.log("Failed to get data from the server");
+    })
+    .finally(function () {
+      if (addingPVs) {
+        // these PVs are no longer loading; forget the ones that could not be plotted
+        pvsToFetchData.forEach(function (nm) {
+          _.pull(viewerVars.pendingPVs, nm);
+          if (!viewerVars.pvs.includes(nm)) {
+            delete viewerVars.pvData[nm];
+          }
+        });
+      }
     });
+}
+
+function addPlottedPVs(pvNames) {
+  viewerVars.pvs = _.union(viewerVars.pvs, pvNames);
+  if (viewerVars.renderSelectedList) {
+    viewerVars.renderSelectedList();
+  }
+  if (viewerVars.refreshActiveStates) {
+    viewerVars.refreshActiveStates();
+  }
 }
 
 function generatePlotConfig() {
@@ -1186,17 +1308,22 @@ function generatePlotConfig() {
 
 // The search modebar buttons will eventually call this function to add a new PV to the plot.
 function addTraceForNewPVs(pvNames) {
-  let addingForTheFirstTime = viewerVars.pvs.length == 0;
-  viewerVars.pvs = viewerVars.pvs.concat(pvNames);
-  pvNames.forEach(function (nm, i) {
+  let newPVs = _.difference(
+    _.uniq(pvNames),
+    viewerVars.pvs.concat(viewerVars.pendingPVs),
+  );
+  if (newPVs.length === 0) {
+    return;
+  }
+  newPVs.forEach(function (nm) {
     viewerVars.pvData[nm] = {};
   });
-  console.log("Adding " + pvNames + " to traces");
-  if (addingForTheFirstTime) {
-    fetchDataFromServerAndPlot("NewPlot");
-  } else {
-    fetchDataFromServerAndPlot("AddNewTrace", pvNames);
-  }
+  viewerVars.pendingPVs = viewerVars.pendingPVs.concat(newPVs);
+  console.log("Adding " + newPVs + " to traces");
+  fetchDataFromServerAndPlot(
+    viewerVars.pvs.length === 0 ? "NewPlot" : "AddNewTrace",
+    newPVs,
+  );
 }
 
 // Main function for plotting waveforms. We launch a timer that shows each sample in the waveform as a scatter plot.
@@ -2150,10 +2277,9 @@ document.addEventListener("DOMContentLoaded", function () {
     })
     .catch(function () {})
     .then(function () {
-      parseURLParameters();
-      if (viewerVars.pvs.length != 0) {
-        if (viewerVars.renderSelectedList) viewerVars.renderSelectedList();
-        fetchDataFromServerAndPlot("NewPlot");
+      let pvsFromURL = parseURLParameters();
+      if (pvsFromURL.length != 0) {
+        addTraceForNewPVs(pvsFromURL);
       }
     })
     .catch(function (err) {

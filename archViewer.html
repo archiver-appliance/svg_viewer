@@ -42,7 +42,15 @@
           </div>
           <div class="sidebar-status" id="pvSidebarStatus"></div>
           <div class="sidebar-list" id="pvSidebarList"></div>
-          <div class="sidebar-divider"></div>
+          <div
+            id="pvListsDivider"
+            class="sidebar-divider"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize the search and on plot lists"
+            title="Drag to resize the lists"
+            tabindex="0"
+          ></div>
           <div class="sidebar-section-header">
             <span class="sidebar-section-title">On Plot</span>
             <span class="sidebar-section-count" id="pvSelectedCount"></span>
@@ -63,6 +71,14 @@
               Remove
             </button>
           </div>
+          <div
+            id="pvSidebarResizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the PV sidebar"
+            title="Drag to resize the sidebar"
+            tabindex="0"
+          ></div>
         </div>
 
         <div id="mainPanel">
