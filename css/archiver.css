@@ -388,7 +388,7 @@ dialog .modal-dialog {
     border-color 0.15s;
 }
 
-.sidebar-selected-actions .sidebar-action-btn:hover {
+.sidebar-selected-actions .sidebar-action-btn:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;
@@ -404,7 +404,7 @@ dialog .modal-dialog {
   border-color: #e1e4ea;
 }
 
-.sidebar-selected-actions .sidebar-action-btn-danger:hover {
+.sidebar-selected-actions .sidebar-action-btn-danger:hover:not(:disabled) {
   background: #2a1200;
   color: #4fc8f2;
   border-color: #017daa;
@@ -545,7 +545,7 @@ dialog .modal-dialog {
   transition: background 0.15s;
 }
 
-.date-range-icon:hover {
+.date-range-icon:hover:not(:disabled) {
   background: #0094ca20;
 }
 
@@ -626,7 +626,7 @@ dialog .modal-dialog {
   height: 13px;
 }
 
-.action-btn:hover {
+.action-btn:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;
@@ -657,8 +657,8 @@ dialog .modal-dialog {
   flex-shrink: 0;
 }
 
-#rangeButtons .range-btn:hover,
-#liveControls .range-btn:hover {
+#rangeButtons .range-btn:hover:not(:disabled),
+#liveControls .range-btn:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;
@@ -690,7 +690,7 @@ dialog .modal-dialog {
   outline: none;
 }
 
-#rangeButtons .range-btn-select:hover {
+#rangeButtons .range-btn-select:hover:not(:disabled) {
   background: #252b33;
   color: #4fc8f2;
   border-color: #3a4049;
