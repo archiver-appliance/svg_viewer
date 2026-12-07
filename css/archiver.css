@@ -636,6 +636,7 @@ dialog .modal-dialog {
 
 /* ── Toolbar button groups ──────────────────────────────────────────── */
 #rangeButtons,
+#liveControls,
 #chartTools,
 #actionButtons {
   display: flex;
