@@ -372,7 +372,7 @@ function plotAreaWidth() {
       if (myDiv && myDiv.layout) {
         Plotly.relayout(myDiv, {
           width: plotAreaWidth(),
-          height: plotAreaHeight() * 0.95,
+          height: plotAreaHeight(),
         });
       }
     }
@@ -519,7 +519,7 @@ function plotAreaWidth() {
 
     function resizePlotHeight() {
       if (myDiv && myDiv.layout) {
-        Plotly.relayout(myDiv, { height: plotAreaHeight() * 0.95 });
+        Plotly.relayout(myDiv, { height: plotAreaHeight() });
       }
     }
 
@@ -1167,6 +1167,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
           title: "",
           width: plotAreaWidth(),
           height: plotAreaHeight(),
+          margin: { t: 40, b: 60 },
           showlegend: true,
           legend: { x: 0, y: 1 },
           xaxis: {
@@ -1840,7 +1841,7 @@ function toggleFullscreen() {
       .then(function () {
         Plotly.relayout(myDiv, {
           autosize: true,
-          height: plotAreaHeight() * 0.95,
+          height: plotAreaHeight(),
         });
       })
       .catch(function (err) {
@@ -2330,7 +2331,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     Plotly.relayout(myDiv, {
       autosize: true,
-      height: (isFullscreen ? window.screen.height : plotAreaHeight()) * 0.95,
+      height: isFullscreen ? window.screen.height * 0.95 : plotAreaHeight(),
     });
   });
 
