@@ -1168,6 +1168,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
           width: plotAreaWidth(),
           height: plotAreaHeight(),
           margin: { t: 40, b: 60 },
+          font: { size: 13.2 },
           showlegend: true,
           legend: { x: 0, y: 1 },
           xaxis: {
@@ -1447,6 +1448,7 @@ function process3DPlot(pvName, data) {
       viewerVars.plotType = viewerVars.plotTypeEnum.ANIMATE_3D;
       var layout = {
         height: plotAreaHeight() * 0.95,
+        font: { size: 13.2 },
         showlegend: true,
         legend: { x: 0, y: 1 },
         xaxis: { type: "linear", autorange: true },
