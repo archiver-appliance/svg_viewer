@@ -806,6 +806,16 @@ function processChangesOnXAxis(eventdata) {
   console.log(
     "Received plotly_relayout event data:" + JSON.stringify(eventdata),
   );
+  if (eventdata["xaxis.autorange"] === true || "xaxis.range" in eventdata) {
+    var newRange =
+      "xaxis.range" in eventdata
+        ? eventdata["xaxis.range"]
+        : myDiv.layout.xaxis.range;
+    eventdata = _.assign({}, eventdata, {
+      "xaxis.range[0]": newRange[0],
+      "xaxis.range[1]": newRange[1],
+    });
+  }
   var previousStart = viewerVars.start;
   if (
     ("xaxis.range[0]" in eventdata && "xaxis.range[1]" in eventdata) ||
@@ -875,6 +885,7 @@ function processChangesOnXAxis(eventdata) {
     viewerVars.start = moment(eventdata["xaxis.range[0]"]).toDate();
     viewerVars.queryStart = viewerVars.start;
     viewerVars.queryEnd = previousStart;
+    updateURL();
     fetchDataFromServerAndPlot("LeftPan");
   }
 }
@@ -1315,6 +1326,30 @@ function addPlottedPVs(pvNames) {
   if (viewerVars.refreshActiveStates) {
     viewerVars.refreshActiveStates();
   }
+  updateURL();
+}
+
+function updateURL(pvNames) {
+  var params = (pvNames || viewerVars.pvs).map(function (pvName) {
+    return "pv=" + encodeURIComponent(pvName).replace(/%3A/gi, ":");
+  });
+  params.push("from=" + viewerVars.start.toISOString());
+  params.push("to=" + viewerVars.end.toISOString());
+  var otherParams = window.location.search
+    .substring(1)
+    .split("&")
+    .filter(function (param) {
+      var name = param.split("=")[0];
+      return param !== "" && name !== "pv" && name !== "from" && name !== "to";
+    });
+  var query = params.concat(otherParams).join("&");
+  window.history.replaceState(
+    window.history.state,
+    "",
+    window.location.pathname +
+      (query ? "?" + query : "") +
+      window.location.hash,
+  );
 }
 
 function generatePlotConfig() {
@@ -1750,6 +1785,7 @@ function handleRangeButtonClick(btn, buttonEl) {
 }
 
 function syncDateBar() {
+  updateURL();
   if (viewerVars.start) {
     document.getElementById("dialog_startTime").value = moment(
       viewerVars.start,
@@ -1812,6 +1848,7 @@ function startAndEndTimeSelected() {
     Plotly.relayout(myDiv, layoutChanges);
   }
 
+  updateURL();
   console.log(
     "Fetching data from " + viewerVars.start + " to " + viewerVars.end,
   );
@@ -2211,6 +2248,7 @@ function removePVFromPlot(pvName) {
     viewerVars.pvs.splice(index, 1);
     delete viewerVars.pvData[pvName];
     Plotly.deleteTraces(myDiv, index);
+    updateURL();
   }
 }
 
@@ -2299,6 +2337,7 @@ document.addEventListener("DOMContentLoaded", function () {
     .catch(function () {})
     .then(function () {
       let pvsFromURL = parseURLParameters();
+      updateURL(pvsFromURL);
       if (pvsFromURL.length != 0) {
         addTraceForNewPVs(pvsFromURL);
       }
