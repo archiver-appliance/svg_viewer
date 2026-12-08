@@ -216,12 +216,6 @@
               ></button>
               <button
                 class="action-btn"
-                id="actionLink"
-                title="Copy link to current view to clipboard"
-                data-icon="link"
-              ></button>
-              <button
-                class="action-btn"
                 id="actionElog"
                 title="Post to elog"
                 style="display: none"
@@ -316,9 +310,6 @@
                 document
                   .getElementById("actionExportCSV")
                   .addEventListener("click", exportToCSV);
-                document
-                  .getElementById("actionLink")
-                  .addEventListener("click", copyLinkToClipboard);
                 document
                   .getElementById("actionYAxes")
                   .addEventListener("click", showYAxesRangeModal);
