@@ -207,7 +207,7 @@ function plotAreaWidth() {
     document.getElementById("plotPlaceholder").hidden = hasPVs;
     document
       .querySelectorAll(
-        "#dateRangeBar button:not(#dateRangeBarToggle), #dateRangeBar input:not(#timeInput), #dateRangeBar select:not(#unitInput)",
+        "#dateRangeBar button, #dateRangeBar input:not(#timeInput), #dateRangeBar select:not(#unitInput)",
       )
       .forEach(function (el) {
         el.disabled = !hasPVs;
@@ -507,44 +507,6 @@ function plotAreaWidth() {
       if (step) {
         ev.preventDefault();
         setSelectedListHeight(selectedList.offsetHeight + step);
-      }
-    });
-  });
-
-  // implement top bar pin/unpin logic
-  document.addEventListener("DOMContentLoaded", function () {
-    var TRANSITION_MS = 260;
-    var bar = document.getElementById("dateRangeBar");
-    var toggle = document.getElementById("dateRangeBarToggle");
-
-    function resizePlotHeight() {
-      if (myDiv && myDiv.layout) {
-        Plotly.relayout(myDiv, { height: plotAreaHeight() });
-      }
-    }
-
-    toggle.addEventListener("click", function (e) {
-      e.stopPropagation();
-      bar.classList.toggle("unpinned");
-      var unpinned = bar.classList.contains("unpinned");
-      if (!unpinned) {
-        bar.classList.remove("hovered");
-      }
-      toggle.title = unpinned ? "Pin top bar" : "Unpin top bar";
-      setTimeout(resizePlotHeight, TRANSITION_MS);
-    });
-
-    bar.addEventListener("mouseenter", function () {
-      if (bar.classList.contains("unpinned")) {
-        bar.classList.add("hovered");
-        setTimeout(resizePlotHeight, TRANSITION_MS);
-      }
-    });
-
-    bar.addEventListener("mouseleave", function () {
-      if (bar.classList.contains("unpinned")) {
-        bar.classList.remove("hovered");
-        setTimeout(resizePlotHeight, TRANSITION_MS);
       }
     });
   });

@@ -483,57 +483,6 @@ dialog .modal-dialog {
   overflow-x: auto;
   overflow-y: visible;
   white-space: nowrap;
-  max-height: 200px;
-  transition:
-    max-height 0.22s ease,
-    padding 0.22s ease;
-}
-
-#dateRangeBar.unpinned:not(.hovered) {
-  max-height: 20px;
-  padding-top: 0;
-  padding-bottom: 0;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-/* Hide content when collapsed; pin button stays interactive via sticky */
-#dateRangeBar.unpinned:not(.hovered) > *:not(#dateRangeBarToggle) {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-}
-
-/* Rotate the pin icon when unpinned */
-#dateRangeBar.unpinned #dateRangeBarToggle svg {
-  transform: rotate(45deg);
-}
-
-#dateRangeBarToggle {
-  flex-shrink: 0;
-  margin-left: auto;
-  position: sticky;
-  right: 0;
-  background: #31667d;
-  border: none;
-  color: #ffffff;
-  cursor: pointer;
-  padding: 2px 4px;
-  display: flex;
-  align-items: center;
-  z-index: 10;
-  border-radius: 3px;
-  transition: background 0.15s;
-}
-
-#dateRangeBarToggle:hover {
-  background: #0094ca20;
-}
-
-#dateRangeBarToggle svg {
-  width: 12px;
-  height: 12px;
-  transition: transform 0.22s ease;
 }
 
 .date-range-label {
