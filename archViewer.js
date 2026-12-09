@@ -680,7 +680,7 @@ function getLayoutChangesForMultipleYAxes(layout) {
         ) {
           layoutChanges[viewerVars.y_short_2_long[axs]] = _.assign(
             {
-              title: viewerVars.axis2egu[axs],
+              title: { text: viewerVars.axis2egu[axs] },
               overlaying: "y",
               side: "right",
             },
@@ -1140,7 +1140,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
           title: "",
           width: plotAreaWidth(),
           height: plotAreaHeight(),
-          margin: { t: 40, b: 60 },
+          margin: { t: 40, b: 80 },
           font: { size: 13.2 },
           showlegend: true,
           legend: { x: 0, y: 1 },
@@ -1149,11 +1149,10 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
             rangeselector: viewerVars.selectorOptions,
             autorange: false,
             range: [viewerVars.start.getTime(), viewerVars.end.getTime()],
-            title: getXAxisTitle(),
-            titlefont: { color: "#7f7f7f" },
+            title: { text: getXAxisTitle(), font: { color: "#7f7f7f" } },
           },
           yaxis: _.assign(
-            { title: viewerVars.axis2egu["y1"], exponentformat: "e" },
+            { title: { text: viewerVars.axis2egu["y1"] }, exponentformat: "e" },
             getYAxisSpecification(viewerVars.pvs[0]),
           ),
         };
@@ -1166,6 +1165,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
         Plotly.newPlot("archViewer", traces, layout, plotConfig).then(
           function () {
             myDiv.on("plotly_relayout", processChangesOnXAxis);
+            reflectBinSizeColorOnLegend();
             addToolTipsToTraceLegends();
             syncDateBar();
           },
@@ -1500,8 +1500,11 @@ function getXAxisTitle() {
 
 // Update the X-Axis title based on changes to bin size and post-processor.
 function updateXAxisTitle() {
-  if (myDiv.layout.xaxis.title != getXAxisTitle()) {
-    myDiv.layout.xaxis.title = getXAxisTitle();
+  if (_.get(myDiv.layout, "xaxis.title.text") != getXAxisTitle()) {
+    myDiv.layout.xaxis.title = {
+      text: getXAxisTitle(),
+      font: { color: "#7f7f7f" },
+    };
   }
 }
 
@@ -1549,7 +1552,10 @@ function liveModeTick() {
     viewerVars.end.getTime(),
   ];
   layoutChanges.xaxis.domain = myDiv.layout.xaxis.domain;
-  layoutChanges.xaxis.title = getXAxisTitle();
+  layoutChanges.xaxis.title = {
+    text: getXAxisTitle(),
+    font: { color: "#7f7f7f" },
+  };
   Plotly.relayout(myDiv, layoutChanges);
 
   fetchDataFromServerAndPlot("ReplaceTraces");
@@ -1871,7 +1877,7 @@ function toggleLinearLogScale(egu) {
   let newTitle = newType == "linear" ? egu : "log(" + egu + ")";
   console.log("Changing scale for " + egu + " to " + newType);
   myDiv.layout[longAxis]["type"] = newType;
-  myDiv.layout[longAxis]["title"] = newTitle;
+  myDiv.layout[longAxis]["title"] = { text: newTitle };
   Plotly.redraw(myDiv);
 }
 
