@@ -1790,6 +1790,7 @@ function startAndEndTimeSelected() {
     document.getElementById("dialog_endTime").value,
     "YYYY/MM/DD HH:mm:ss",
   ).toDate();
+  determineBinSize();
   viewerVars.queryStart = viewerVars.start;
   viewerVars.queryEnd = viewerVars.end;
 
