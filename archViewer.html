@@ -205,14 +205,20 @@
               <button
                 class="action-btn"
                 id="toolSavePng"
-                title="Export plot as a PNG"
+                title="Export PVs as a PNG file"
                 data-icon="camera"
               ></button>
               <button
                 class="action-btn"
                 id="actionExportCSV"
-                title="Export data as a CSV"
+                title="Export PVs as a CSV file"
                 data-icon="download"
+              ></button>
+              <button
+                class="action-btn"
+                id="actionExportCSStudio"
+                title="Export PVs as a PLT file (CS-Studio Data Browser)"
+                data-icon="csstudio"
               ></button>
               <button
                 class="action-btn"
@@ -305,6 +311,9 @@
                 document
                   .getElementById("actionExportCSV")
                   .addEventListener("click", exportToCSV);
+                document
+                  .getElementById("actionExportCSStudio")
+                  .addEventListener("click", exportToCSStudio);
                 document
                   .getElementById("actionYAxes")
                   .addEventListener("click", showYAxesRangeModal);

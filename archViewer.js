@@ -1984,13 +1984,51 @@ function exportToCSV() {
       tbl[key].join(",") +
       "\n";
   });
-  viewFile("data:text/csv;charset=utf-8," + encodeURIComponent(csvContent));
+  viewFile(
+    "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent),
+    "csv",
+  );
 }
 
-function viewFile(csvContent) {
+// Export the PVs on the plot as an XML file that the CS-Studio Data Browser can open
+function exportToCSStudio() {
+  if (viewerVars.pvs.length === 0) {
+    return;
+  }
+  function escapeXml(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+  let xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<databrowser>\n  <pvlist>\n';
+  viewerVars.pvs.forEach(function (pvName) {
+    let axis = _.get(viewerVars.pvData, [pvName, "axis"], "y1");
+    let axisIndex = Math.max(parseInt(axis.substring(1)) - 1, 0) || 0;
+    xml +=
+      "    <pv>\n" +
+      "      <name>" +
+      escapeXml(pvName) +
+      "</name>\n" +
+      "      <axis>" +
+      axisIndex +
+      "</axis>\n" +
+      "    </pv>\n";
+  });
+  xml += "  </pvlist>\n</databrowser>\n";
+  viewFile(
+    "data:application/xml;charset=utf-8," + encodeURIComponent(xml),
+    "plt",
+  );
+}
+
+function viewFile(csvContent, extension) {
   let link = document.createElement("a");
   link.setAttribute("href", csvContent);
-  link.setAttribute("download", toLocal(new Date()) + ".csv");
+  link.setAttribute("download", toLocal(new Date()) + "." + extension);
   document.body.appendChild(link); // Required for FF
   link.click(); // This will download the data file named "my_data.csv".
 }
