@@ -204,9 +204,10 @@ function plotAreaWidth() {
   function updateVisibility() {
     var hasPVs = viewerVars.pvs.length > 0;
     myDiv.style.display = hasPVs ? "" : "none";
+    document.getElementById("plotPlaceholder").hidden = hasPVs;
     document
       .querySelectorAll(
-        "#dateRangeBar button:not(#dateRangeBarToggle), #dateRangeBar input:not(#timeInput), #dateRangeBar select:not(#unitInput)",
+        "#dateRangeBar button, #dateRangeBar input:not(#timeInput), #dateRangeBar select:not(#unitInput)",
       )
       .forEach(function (el) {
         el.disabled = !hasPVs;
@@ -371,7 +372,7 @@ function plotAreaWidth() {
       if (myDiv && myDiv.layout) {
         Plotly.relayout(myDiv, {
           width: plotAreaWidth(),
-          height: plotAreaHeight() * 0.95,
+          height: plotAreaHeight(),
         });
       }
     }
@@ -401,6 +402,23 @@ function plotAreaWidth() {
     });
 
     window.addEventListener("resize", resizePlot);
+
+    document
+      .getElementById("plotPlaceholder")
+      .addEventListener("click", function () {
+        var search = document.getElementById("pvSidebarSearch");
+        if (
+          sidebar.classList.contains("unpinned") &&
+          !sidebar.classList.contains("hovered")
+        ) {
+          sidebar.classList.add("hovered"); // expand it so the search box is shown
+          setTimeout(function () {
+            search.focus();
+          }, TRANSITION_MS);
+        } else {
+          search.focus();
+        }
+      });
 
     var MIN_SIDEBAR_WIDTH = 180;
     var MIN_PLOT_WIDTH = 300;
@@ -489,44 +507,6 @@ function plotAreaWidth() {
       if (step) {
         ev.preventDefault();
         setSelectedListHeight(selectedList.offsetHeight + step);
-      }
-    });
-  });
-
-  // implement top bar pin/unpin logic
-  document.addEventListener("DOMContentLoaded", function () {
-    var TRANSITION_MS = 260;
-    var bar = document.getElementById("dateRangeBar");
-    var toggle = document.getElementById("dateRangeBarToggle");
-
-    function resizePlotHeight() {
-      if (myDiv && myDiv.layout) {
-        Plotly.relayout(myDiv, { height: plotAreaHeight() * 0.95 });
-      }
-    }
-
-    toggle.addEventListener("click", function (e) {
-      e.stopPropagation();
-      bar.classList.toggle("unpinned");
-      var unpinned = bar.classList.contains("unpinned");
-      if (!unpinned) {
-        bar.classList.remove("hovered");
-      }
-      toggle.title = unpinned ? "Pin top bar" : "Unpin top bar";
-      setTimeout(resizePlotHeight, TRANSITION_MS);
-    });
-
-    bar.addEventListener("mouseenter", function () {
-      if (bar.classList.contains("unpinned")) {
-        bar.classList.add("hovered");
-        setTimeout(resizePlotHeight, TRANSITION_MS);
-      }
-    });
-
-    bar.addEventListener("mouseleave", function () {
-      if (bar.classList.contains("unpinned")) {
-        bar.classList.remove("hovered");
-        setTimeout(resizePlotHeight, TRANSITION_MS);
       }
     });
   });
@@ -700,7 +680,7 @@ function getLayoutChangesForMultipleYAxes(layout) {
         ) {
           layoutChanges[viewerVars.y_short_2_long[axs]] = _.assign(
             {
-              title: viewerVars.axis2egu[axs],
+              title: { text: viewerVars.axis2egu[axs] },
               overlaying: "y",
               side: "right",
             },
@@ -788,6 +768,16 @@ function processChangesOnXAxis(eventdata) {
   console.log(
     "Received plotly_relayout event data:" + JSON.stringify(eventdata),
   );
+  if (eventdata["xaxis.autorange"] === true || "xaxis.range" in eventdata) {
+    var newRange =
+      "xaxis.range" in eventdata
+        ? eventdata["xaxis.range"]
+        : myDiv.layout.xaxis.range;
+    eventdata = _.assign({}, eventdata, {
+      "xaxis.range[0]": newRange[0],
+      "xaxis.range[1]": newRange[1],
+    });
+  }
   var previousStart = viewerVars.start;
   if (
     ("xaxis.range[0]" in eventdata && "xaxis.range[1]" in eventdata) ||
@@ -857,6 +847,7 @@ function processChangesOnXAxis(eventdata) {
     viewerVars.start = moment(eventdata["xaxis.range[0]"]).toDate();
     viewerVars.queryStart = viewerVars.start;
     viewerVars.queryEnd = previousStart;
+    updateURL();
     fetchDataFromServerAndPlot("LeftPan");
   }
 }
@@ -1107,7 +1098,8 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
             viewerVars.pvData[pvName].trace = {
               x: viewerVars.pvData[pvName].secs,
               y: viewerVars.pvData[pvName].vals,
-              name: pvName,
+              name: pvName + " [" + viewerVars.pvData[pvName].egu + "]",
+              meta: pvName,
               hoverlabel: { namelength: -1 },
               type: "scatter",
               mode: "lines",
@@ -1149,6 +1141,8 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
           title: "",
           width: plotAreaWidth(),
           height: plotAreaHeight(),
+          margin: { t: 40, b: 80 },
+          font: { size: 13.2 },
           showlegend: true,
           legend: { x: 0, y: 1 },
           xaxis: {
@@ -1156,11 +1150,10 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
             rangeselector: viewerVars.selectorOptions,
             autorange: false,
             range: [viewerVars.start.getTime(), viewerVars.end.getTime()],
-            title: getXAxisTitle(),
-            titlefont: { color: "#7f7f7f" },
+            title: { text: getXAxisTitle(), font: { color: "#7f7f7f" } },
           },
           yaxis: _.assign(
-            { title: viewerVars.axis2egu["y1"], exponentformat: "e" },
+            { title: { text: viewerVars.axis2egu["y1"] }, exponentformat: "e" },
             getYAxisSpecification(viewerVars.pvs[0]),
           ),
         };
@@ -1173,6 +1166,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
         Plotly.newPlot("archViewer", traces, layout, plotConfig).then(
           function () {
             myDiv.on("plotly_relayout", processChangesOnXAxis);
+            reflectBinSizeColorOnLegend();
             addToolTipsToTraceLegends();
             syncDateBar();
           },
@@ -1295,6 +1289,30 @@ function addPlottedPVs(pvNames) {
   if (viewerVars.refreshActiveStates) {
     viewerVars.refreshActiveStates();
   }
+  updateURL();
+}
+
+function updateURL(pvNames) {
+  var params = (pvNames || viewerVars.pvs).map(function (pvName) {
+    return "pv=" + encodeURIComponent(pvName).replace(/%3A/gi, ":");
+  });
+  params.push("from=" + viewerVars.start.toISOString());
+  params.push("to=" + viewerVars.end.toISOString());
+  var otherParams = window.location.search
+    .substring(1)
+    .split("&")
+    .filter(function (param) {
+      var name = param.split("=")[0];
+      return param !== "" && name !== "pv" && name !== "from" && name !== "to";
+    });
+  var query = params.concat(otherParams).join("&");
+  window.history.replaceState(
+    window.history.state,
+    "",
+    window.location.pathname +
+      (query ? "?" + query : "") +
+      window.location.hash,
+  );
 }
 
 function generatePlotConfig() {
@@ -1401,7 +1419,9 @@ function process3DPlot(pvName, data) {
     var valueTrace = {
       x: range(viewerVars.pvData[pvName].vals[currentFrame].length),
       y: viewerVars.pvData[pvName].vals[currentFrame],
-      name: pvName,
+      name:
+        pvName + " [" + _.get(viewerVars.pvData[pvName], "egu", "N/A") + "]",
+      meta: pvName,
       hoverlabel: { namelength: -1 },
       type: "scatter",
       yaxis: "y1",
@@ -1428,6 +1448,7 @@ function process3DPlot(pvName, data) {
       viewerVars.plotType = viewerVars.plotTypeEnum.ANIMATE_3D;
       var layout = {
         height: plotAreaHeight() * 0.95,
+        font: { size: 13.2 },
         showlegend: true,
         legend: { x: 0, y: 1 },
         xaxis: { type: "linear", autorange: true },
@@ -1482,17 +1503,18 @@ function getXAxisTitle() {
 
 // Update the X-Axis title based on changes to bin size and post-processor.
 function updateXAxisTitle() {
-  if (myDiv.layout.xaxis.title != getXAxisTitle()) {
-    myDiv.layout.xaxis.title = getXAxisTitle();
+  if (_.get(myDiv.layout, "xaxis.title.text") != getXAxisTitle()) {
+    myDiv.layout.xaxis.title = {
+      text: getXAxisTitle(),
+      font: { color: "#7f7f7f" },
+    };
   }
 }
 
 // If the PV has a .DESC, we add that as a tooltip to the PV's legend.
 function addToolTipsToTraceLegends() {
   document.querySelectorAll("g.legend g.traces").forEach(function (el) {
-    var pvName = el
-      .querySelector(".legendtext")
-      .getAttribute("data-unformatted");
+    var pvName = _.get(el, "__data__[0].trace.meta");
     var ttipText =
       _.get(viewerVars.pvData[pvName], "DESC", "") +
       "  -  (" +
@@ -1531,7 +1553,10 @@ function liveModeTick() {
     viewerVars.end.getTime(),
   ];
   layoutChanges.xaxis.domain = myDiv.layout.xaxis.domain;
-  layoutChanges.xaxis.title = getXAxisTitle();
+  layoutChanges.xaxis.title = {
+    text: getXAxisTitle(),
+    font: { color: "#7f7f7f" },
+  };
   Plotly.relayout(myDiv, layoutChanges);
 
   fetchDataFromServerAndPlot("ReplaceTraces");
@@ -1729,6 +1754,7 @@ function handleRangeButtonClick(btn, buttonEl) {
 }
 
 function syncDateBar() {
+  updateURL();
   if (viewerVars.start) {
     document.getElementById("dialog_startTime").value = moment(
       viewerVars.start,
@@ -1765,6 +1791,7 @@ function startAndEndTimeSelected() {
     document.getElementById("dialog_endTime").value,
     "YYYY/MM/DD HH:mm:ss",
   ).toDate();
+  determineBinSize();
   viewerVars.queryStart = viewerVars.start;
   viewerVars.queryEnd = viewerVars.end;
 
@@ -1791,6 +1818,7 @@ function startAndEndTimeSelected() {
     Plotly.relayout(myDiv, layoutChanges);
   }
 
+  updateURL();
   console.log(
     "Fetching data from " + viewerVars.start + " to " + viewerVars.end,
   );
@@ -1822,7 +1850,7 @@ function toggleFullscreen() {
       .then(function () {
         Plotly.relayout(myDiv, {
           autosize: true,
-          height: plotAreaHeight() * 0.95,
+          height: plotAreaHeight(),
         });
       })
       .catch(function (err) {
@@ -1851,7 +1879,7 @@ function toggleLinearLogScale(egu) {
   let newTitle = newType == "linear" ? egu : "log(" + egu + ")";
   console.log("Changing scale for " + egu + " to " + newType);
   myDiv.layout[longAxis]["type"] = newType;
-  myDiv.layout[longAxis]["title"] = newTitle;
+  myDiv.layout[longAxis]["title"] = { text: newTitle };
   Plotly.redraw(myDiv);
 }
 
@@ -1874,7 +1902,7 @@ function getCurrentDataAsDict() {
     for (i in myDiv.data) {
       var data = myDiv.data[i];
       var dlen = data.x.length;
-      names.push(data.name);
+      names.push(data.meta || data.name);
       for (j = 0; j < dlen; j++) {
         var t = new Date(data.x[j]).toISOString();
         if (!(t in tbl)) {
@@ -1957,13 +1985,49 @@ function exportToCSV() {
       tbl[key].join(",") +
       "\n";
   });
-  viewFile("data:text/csv;charset=utf-8," + encodeURIComponent(csvContent));
+  viewFile(
+    "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent),
+    "csv",
+  );
 }
 
-function viewFile(csvContent) {
+// Export the PVs on the plot as an XML file that the CS-Studio Data Browser can open
+function exportToCSStudio() {
+  if (viewerVars.pvs.length === 0) {
+    return;
+  }
+  function escapeXml(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+  let xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<databrowser>\n  <pvlist>\n';
+  viewerVars.pvs.forEach(function (pvName, axisIndex) {
+    xml +=
+      "    <pv>\n" +
+      "      <name>" +
+      escapeXml(pvName) +
+      "</name>\n" +
+      "      <axis>" +
+      axisIndex +
+      "</axis>\n" +
+      "    </pv>\n";
+  });
+  xml += "  </pvlist>\n</databrowser>\n";
+  viewFile(
+    "data:application/xml;charset=utf-8," + encodeURIComponent(xml),
+    "plt",
+  );
+}
+
+function viewFile(csvContent, extension) {
   let link = document.createElement("a");
   link.setAttribute("href", csvContent);
-  link.setAttribute("download", toLocal(new Date()) + ".csv");
+  link.setAttribute("download", toLocal(new Date()) + "." + extension);
   document.body.appendChild(link); // Required for FF
   link.click(); // This will download the data file named "my_data.csv".
 }
@@ -1997,47 +2061,6 @@ function getLinkToCurrentView() {
       encodeURIComponent(JSON.stringify(viewerVars.egu_yaxis_specs));
   }
   return linkToCurrentView;
-}
-
-// URL to what we are currently showing...
-function copyLinkToClipboard() {
-  let linkToCurrentView = getLinkToCurrentView();
-
-  function notifyCopied(success) {
-    new Noty({
-      type: success ? "success" : "error",
-      timeout: success ? 2500 : 5000,
-      text: success
-        ? "Link to current view copied to clipboard"
-        : "Failed to copy link to current view to clipboard",
-    }).show();
-  }
-
-  if (navigator.clipboard) {
-    // modern way to copy to clipboard
-    navigator.clipboard.writeText(linkToCurrentView).then(
-      function () {
-        notifyCopied(true);
-      },
-      function () {
-        notifyCopied(false);
-      },
-    );
-  } else {
-    // old way to copy to clipboard (in case modern way is not supported by the client)
-    let textArea = document.createElement("textarea");
-    textArea.value = linkToCurrentView;
-    textArea.style.position = "fixed";
-    textArea.style.opacity = "0";
-    document.body.appendChild(textArea);
-    textArea.select();
-    try {
-      notifyCopied(document.execCommand("copy"));
-    } catch (err) {
-      notifyCopied(false);
-    }
-    document.body.removeChild(textArea);
-  }
 }
 
 function showHelp() {
@@ -2190,6 +2213,7 @@ function removePVFromPlot(pvName) {
     viewerVars.pvs.splice(index, 1);
     delete viewerVars.pvData[pvName];
     Plotly.deleteTraces(myDiv, index);
+    updateURL();
   }
 }
 
@@ -2278,6 +2302,7 @@ document.addEventListener("DOMContentLoaded", function () {
     .catch(function () {})
     .then(function () {
       let pvsFromURL = parseURLParameters();
+      updateURL(pvsFromURL);
       if (pvsFromURL.length != 0) {
         addTraceForNewPVs(pvsFromURL);
       }
@@ -2312,7 +2337,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     Plotly.relayout(myDiv, {
       autosize: true,
-      height: (isFullscreen ? window.screen.height : plotAreaHeight()) * 0.95,
+      height: isFullscreen ? window.screen.height * 0.95 : plotAreaHeight(),
     });
   });
 
