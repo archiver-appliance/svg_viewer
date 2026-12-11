@@ -1098,7 +1098,8 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
             viewerVars.pvData[pvName].trace = {
               x: viewerVars.pvData[pvName].secs,
               y: viewerVars.pvData[pvName].vals,
-              name: pvName,
+              name: pvName + " [" + viewerVars.pvData[pvName].egu + "]",
+              meta: pvName,
               hoverlabel: { namelength: -1 },
               type: "scatter",
               mode: "lines",
@@ -1418,7 +1419,8 @@ function process3DPlot(pvName, data) {
     var valueTrace = {
       x: range(viewerVars.pvData[pvName].vals[currentFrame].length),
       y: viewerVars.pvData[pvName].vals[currentFrame],
-      name: pvName,
+      name: pvName + " [" + _.get(viewerVars.pvData[pvName], "egu", "N/A") + "]",
+      meta: pvName,
       hoverlabel: { namelength: -1 },
       type: "scatter",
       yaxis: "y1",
@@ -1511,9 +1513,7 @@ function updateXAxisTitle() {
 // If the PV has a .DESC, we add that as a tooltip to the PV's legend.
 function addToolTipsToTraceLegends() {
   document.querySelectorAll("g.legend g.traces").forEach(function (el) {
-    var pvName = el
-      .querySelector(".legendtext")
-      .getAttribute("data-unformatted");
+    var pvName = _.get(el, "__data__[0].trace.meta");
     var ttipText =
       _.get(viewerVars.pvData[pvName], "DESC", "") +
       "  -  (" +
@@ -1901,7 +1901,7 @@ function getCurrentDataAsDict() {
     for (i in myDiv.data) {
       var data = myDiv.data[i];
       var dlen = data.x.length;
-      names.push(data.name);
+      names.push(data.meta || data.name);
       for (j = 0; j < dlen; j++) {
         var t = new Date(data.x[j]).toISOString();
         if (!(t in tbl)) {
