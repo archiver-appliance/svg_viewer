@@ -1419,7 +1419,8 @@ function process3DPlot(pvName, data) {
     var valueTrace = {
       x: range(viewerVars.pvData[pvName].vals[currentFrame].length),
       y: viewerVars.pvData[pvName].vals[currentFrame],
-      name: pvName + " [" + _.get(viewerVars.pvData[pvName], "egu", "N/A") + "]",
+      name:
+        pvName + " [" + _.get(viewerVars.pvData[pvName], "egu", "N/A") + "]",
       meta: pvName,
       hoverlabel: { namelength: -1 },
       type: "scatter",
