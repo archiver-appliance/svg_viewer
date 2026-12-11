@@ -2005,9 +2005,7 @@ function exportToCSStudio() {
   }
   let xml =
     '<?xml version="1.0" encoding="UTF-8"?>\n<databrowser>\n  <pvlist>\n';
-  viewerVars.pvs.forEach(function (pvName) {
-    let axis = _.get(viewerVars.pvData, [pvName, "axis"], "y1");
-    let axisIndex = Math.max(parseInt(axis.substring(1)) - 1, 0) || 0;
+  viewerVars.pvs.forEach(function (pvName, axisIndex) {
     xml +=
       "    <pv>\n" +
       "      <name>" +
