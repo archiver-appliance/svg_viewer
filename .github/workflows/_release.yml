@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Create GitHub release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release archive
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: svg-viewer-${{ github.sha }}
+          path: .
+      - name: Create or update GitHub release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          safe_tag="${TAG//\//-}"
+          zip_file="svg-viewer-${safe_tag}.zip"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            # Release already created (e.g. from the GitHub UI): attach the archive
+            gh release upload "${TAG}" "${zip_file}" --clobber
+          else
+            prerelease=()
+            # A "-" before any "+build" metadata marks a semver pre-release
+            version="${TAG%%+*}"
+            if [[ "${version}" == *-* ]]; then
+              prerelease=(--prerelease)
+            fi
+            gh release create "${TAG}" --generate-notes "${prerelease[@]}" "${zip_file}"
+          fi
