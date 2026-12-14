@@ -1825,40 +1825,6 @@ function startAndEndTimeSelected() {
   fetchDataFromServerAndPlot("ReplaceTraces");
 }
 
-function toggleFullscreen() {
-  var el = document.getElementById("appContainer");
-
-  if (!document.fullscreenElement) {
-    // save current sidebar state before collapsing it
-    var _sidebar = document.getElementById("pvSidebar");
-    viewerVars.sidebarWasUnpinned = _sidebar.classList.contains("unpinned");
-    _sidebar.classList.add("unpinned");
-    _sidebar.classList.remove("hovered");
-    el.requestFullscreen()
-      .then(function () {
-        Plotly.relayout(myDiv, {
-          autosize: true,
-          height: window.screen.height * 0.95,
-        });
-      })
-      .catch(function (err) {
-        console.error("Failed to enter fullscreen:", err);
-      });
-  } else {
-    document
-      .exitFullscreen()
-      .then(function () {
-        Plotly.relayout(myDiv, {
-          autosize: true,
-          height: plotAreaHeight(),
-        });
-      })
-      .catch(function (err) {
-        console.error("Failed to exit fullscreen:", err);
-      });
-  }
-}
-
 function fixBinSize() {
   let binSize = parseInt(document.getElementById("binSizeInput").value);
   if (binSize > 0) {
@@ -2317,28 +2283,6 @@ document.addEventListener("DOMContentLoaded", function () {
       console.log("Pasting PV from clipboard event " + pvName);
       addTraceForNewPVs([pvName]);
     }
-  });
-
-  // implement fullscreen logic
-  document.addEventListener("fullscreenchange", function () {
-    var isFullscreen = !!document.fullscreenElement;
-    var _sidebar = document.getElementById("pvSidebar");
-
-    if (isFullscreen) {
-      _sidebar.classList.add("unpinned");
-      _sidebar.classList.remove("hovered");
-    } else {
-      if (viewerVars.sidebarWasUnpinned) {
-        _sidebar.classList.add("unpinned");
-      } else {
-        _sidebar.classList.remove("unpinned", "hovered");
-      }
-    }
-
-    Plotly.relayout(myDiv, {
-      autosize: true,
-      height: isFullscreen ? window.screen.height * 0.95 : plotAreaHeight(),
-    });
   });
 
   // There is a big SVG drag area over much of the plot; so we do this to determine if the user has clicked on some plot element.
