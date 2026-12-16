@@ -1248,6 +1248,11 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
                   )
                   .then(addToolTipsToTraceLegends());
               } else {
+                if (viewerVars.pvData[pvName].axis === "y1") {
+                  Plotly.relayout(myDiv, {
+                    "yaxis.title": { text: viewerVars.axis2egu["y1"] },
+                  });
+                }
                 Plotly.addTraces(
                   myDiv,
                   viewerVars.pvData[pvName].trace,
@@ -2176,9 +2181,27 @@ function removePVFromPlot(pvName) {
   console.log("Removing " + pvName);
   let index = _.indexOf(viewerVars.pvs, pvName);
   if (index >= 0) {
+    let egu = _.get(viewerVars.pvData, [pvName, "egu"]);
     viewerVars.pvs.splice(index, 1);
     delete viewerVars.pvData[pvName];
     Plotly.deleteTraces(myDiv, index);
+
+    // free the y axis of this PV's unit if no remaining PV uses that unit (otherwise the axis stays taken forever)
+    let stillUsed = _.some(viewerVars.pvs, function (pv) {
+      return _.get(viewerVars.pvData, [pv, "egu"]) === egu;
+    });
+    if (egu in viewerVars.egu2axis && !stillUsed) {
+      let axis = viewerVars.egu2axis[egu];
+      delete viewerVars.egu2axis[egu];
+      delete viewerVars.axis2egu[axis];
+      let layoutChanges = {};
+      if (axis === "y1") {
+        layoutChanges["yaxis.title"] = { text: "" }; // clear main y axis title
+      } else {
+        layoutChanges[viewerVars.y_short_2_long[axis]] = null; // remove additional y axis
+      }
+      Plotly.relayout(myDiv, layoutChanges);
+    }
     updateURL();
   }
 }
