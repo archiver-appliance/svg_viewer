@@ -2,6 +2,10 @@ name: Package ZIP
 
 on:
   workflow_call:
+    outputs:
+      artifact-id:
+        description: ID of the packaged ZIP artifact
+        value: ${{ jobs.zip-build.outputs.artifact-id }}
 
 permissions:
   contents: read
@@ -10,32 +14,37 @@ jobs:
   zip-build:
     name: Build release archive
     runs-on: ubuntu-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Install dependencies
         run: npm ci --ignore-scripts
-      - name: Build release archive
+      - name: Check package files
         env:
-          REF_NAME: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
+          PACKAGE_PATHS: &package-paths |
+            archViewer.html
+            archViewer.js
+            fapaths.json
+            viewerProxy.py
+            css/
+            icons/
+            node_modules/
+            README.md
         run: |
-          suffix="${GITHUB_SHA}"
-          if [[ "${REF_TYPE}" == "tag" ]]; then
-            suffix="${REF_NAME//\//-}"
-          fi
-          files=(archViewer.html archViewer.js fapaths.json viewerProxy.py css/ icons/ node_modules/ README.md)
-          for f in "${files[@]}"; do
-            if [[ ! -e "$f" ]]; then
-              echo "::error::'$f' is missing; update the release archive file list"
+          while IFS= read -r path; do
+            if [[ ! -e "$path" ]]; then
+              echo "::error::'$path' is missing; update the release archive file list"
               exit 1
             fi
-          done
-          zip -r "svg-viewer-${suffix}.zip" "${files[@]}"
+          done <<< "${PACKAGE_PATHS%$'\n'}"
       - name: Upload release archive
+        id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: svg-viewer-${{ github.sha }}
-          path: svg-viewer-*.zip
+          path: *package-paths
+          include-hidden-files: true
           if-no-files-found: error

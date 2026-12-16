@@ -23,8 +23,11 @@ jobs:
     name: Publish release
     needs: [package-zip, publish-docker]
     permissions:
+      actions: read
       contents: write
     uses: ./.github/workflows/_release.yml
+    with:
+      artifact-id: ${{ needs.package-zip.outputs.artifact-id }}
   publish-docker:
     name: Publish Docker image
     needs: lint
