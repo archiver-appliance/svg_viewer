@@ -2202,6 +2202,17 @@ function removePVFromPlot(pvName) {
       }
       Plotly.relayout(myDiv, layoutChanges);
     }
+
+    // turn live mode off when there is no PVs to plot
+    if (viewerVars.pvs.length === 0 && viewerVars.liveModeTimer != null) {
+      clearInterval(viewerVars.liveModeTimer);
+      viewerVars.liveModeTimer = null;
+      viewerVars.currentButton = "";
+      document
+        .querySelector("#liveControls .range-btn-live")
+        .classList.remove("active");
+      hideLiveControls();
+    }
     updateURL();
   }
 }
