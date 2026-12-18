@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      artifact-id:
+        description: ID of the packaged ZIP artifact
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Create GitHub release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish artifact ZIP as a release asset
+        env:
+          ARTIFACT_ID: ${{ inputs.artifact-id }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          safe_tag="${TAG//\//-}"
+          zip_file="svg-viewer-${safe_tag}.zip"
+          # Fetch the ZIP itself instead of extracting it with download-artifact.
+          gh api "repos/${GH_REPO}/actions/artifacts/${ARTIFACT_ID}/zip" > "${zip_file}"
+          unzip -tq "${zip_file}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            # Release already created (e.g. from the GitHub UI): attach the archive
+            gh release upload "${TAG}" "${zip_file}" --clobber
+          else
+            prerelease=()
+            # A "-" before any "+build" metadata marks a semver pre-release
+            version="${TAG%%+*}"
+            if [[ "${version}" == *-* ]]; then
+              prerelease=(--prerelease)
+            fi
+            gh release create "${TAG}" --generate-notes "${prerelease[@]}" "${zip_file}"
+          fi
