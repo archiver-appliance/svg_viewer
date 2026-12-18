@@ -37,6 +37,8 @@ viewerVars.currentBinningOperator = "lastSample";
 viewerVars.binningOperatorsList = ["lastSample", "raw", "errorbar"];
 // Timer for live mode
 viewerVars.liveModeTimer = null;
+// Drag mode chosen ("zoom" or "pan")
+viewerVars.dragMode = "zoom";
 // What kind of plot are we showing now?
 viewerVars.plotTypeEnum = { SCATTER_2D: 1, ANIMATE_3D: 2 };
 viewerVars.plotType = viewerVars.plotTypeEnum.SCATTER_2D;
@@ -520,6 +522,7 @@ function plotAreaWidth() {
       document
         .getElementById("toolPan")
         .classList.toggle("active", mode === "pan");
+      viewerVars.dragMode = mode;
       if (myDiv && myDiv.layout) {
         Plotly.relayout(myDiv, { dragmode: mode });
       }
@@ -1145,6 +1148,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
           font: { size: 13.2 },
           showlegend: true,
           legend: { x: 0, y: 1 },
+          dragmode: viewerVars.dragMode,
           xaxis: {
             type: "date",
             rangeselector: viewerVars.selectorOptions,
