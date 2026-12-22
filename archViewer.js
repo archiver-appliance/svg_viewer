@@ -563,10 +563,9 @@ function plotAreaWidth() {
         });
       });
 
-    document.getElementById("toolReset").addEventListener("click", function () {
-      if (!myDiv || !myDiv.layout) return;
-      Plotly.relayout(myDiv, { "xaxis.autorange": true });
-    });
+    document
+      .getElementById("toolReset")
+      .addEventListener("click", autoscaleYAxis);
 
     document
       .getElementById("toolSavePng")
@@ -1170,6 +1169,7 @@ function fetchDataFromServerAndPlot(xAxisChangeType, newTracePVNames) {
         Plotly.newPlot("archViewer", traces, layout, plotConfig).then(
           function () {
             myDiv.on("plotly_relayout", processChangesOnXAxis);
+            myDiv.on("plotly_doubleclick", autoscaleYAxis);
             reflectBinSizeColorOnLegend();
             addToolTipsToTraceLegends();
             syncDateBar();
@@ -1324,11 +1324,28 @@ function updateURL(pvNames) {
   );
 }
 
+// Autoscale Y axis (only)
+function autoscaleYAxis() {
+  if (!myDiv || !myDiv.layout) return;
+  let layoutChanges = {};
+  if (viewerVars.plotType === viewerVars.plotTypeEnum.SCATTER_2D) {
+    _.each(viewerVars.y_short_2_long, function (longAxis) {
+      if (myDiv.layout[longAxis]) {
+        layoutChanges[longAxis + ".autorange"] = true;
+      }
+    });
+  } else {
+    layoutChanges["yaxis.autorange"] = true;
+  }
+  Plotly.relayout(myDiv, layoutChanges);
+}
+
 function generatePlotConfig() {
   let bPhone = window.screen.availHeight > window.screen.availWidth;
   let plotConfig = {
     displaylogo: false,
     displayModeBar: false,
+    doubleClick: false, // impeach Plotly's double-click to reset time range (X axis)
   };
   return plotConfig;
 }
@@ -1485,6 +1502,7 @@ function process3DPlot(pvName, data) {
         plotConfig,
       ).then(function () {
         myDiv.on("plotly_relayout", processChangesOnXAxis);
+        myDiv.on("plotly_doubleclick", autoscaleYAxis);
       });
     }
 
